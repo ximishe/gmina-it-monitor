@@ -10,7 +10,7 @@
 
 param(
     # Adres Twojego serwera Nginx na maszynie wirtualnej Ubuntu
-    [string]$ServerUrl = "http://adminmonitor.gminaleszno.local/agent/monitor.ps1",
+    [string]$ServerUrl = "http://192.168.13.14/agent/monitor.ps1",
     [string]$CacheDir  = ""
 )
 
