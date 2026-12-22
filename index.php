@@ -54,6 +54,14 @@ if (is_string($gitOut) && strpos($gitOut, '|') !== false) {
             </div>
 
             <div class="d-flex align-items-center gap-2">
+                <a href="agent/ZainstalujAgent.bat" download="ZainstalujAgent.bat" class="btn btn-sm btn-success d-flex align-items-center gap-1" title="Pobierz instalator agenta (działa w AD i poza AD)">
+                    <i class="bi bi-download"></i>
+                    <span>Zainstaluj agenta</span>
+                </a>
+                <button class="btn btn-sm btn-outline-info d-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#autoPatcherModal">
+                    <i class="bi bi-robot"></i>
+                    <span>Auto-Patcher</span>
+                </button>
                 <button class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#gpoModal">
                     <i class="bi bi-diagram-3"></i>
                     <span>Wdrożenie GPO</span>
@@ -242,28 +250,20 @@ if (is_string($gitOut) && strpos($gitOut, '|') !== false) {
                 </div>
             </div>
 
-            <!-- Sekcja: Szybka pomoc / Auto-Patcher -->
-            <div class="col-12 col-lg-6" id="instructions-section">
+            <!-- Sekcja: Zdarzenia masowe (Zbiorcze awarie) -->
+            <div class="col-12 col-lg-6" id="mass-incidents-section">
                 <div class="card h-100">
                     <div class="card-header d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center">
-                            <i class="bi bi-robot me-2 text-primary"></i>
-                            <h3 class="h6 mb-0 fw-bold text-dark">Dystrybucja i Auto-Aktualizacja (Auto-Patcher)</h3>
+                            <i class="bi bi-exclamation-octagon me-2 text-warning"></i>
+                            <h3 class="h6 mb-0 fw-bold text-dark">Zdarzenia masowe (Zbiorcze awarie)</h3>
                         </div>
-                        <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">Active Directory</span>
+                        <span id="mass-incidents-badge" class="badge bg-light text-muted border">Analiza stacji...</span>
                     </div>
-                    <div class="card-body">
-                        <p class="small text-secondary mb-2">
-                            Dzięki modułowi <strong>Bootstrap</strong> nie musisz ręcznie kopiować plików na stacje robocze. Komputery w domenie pobierają najnowszy skrypt bezpośrednio z serwera WWW:
-                        </p>
-                        <div class="bg-light p-2 rounded border font-monospace small mb-3 text-break">
-                            powershell.exe -ExecutionPolicy Bypass -WindowStyle Hidden -Command "iex (New-Object Net.WebClient).DownloadString('http://adminmonitor.gminaleszno.local/agent/bootstrap.ps1')"
+                    <div id="mass-incidents-container" class="card-body p-0" style="max-height: 380px; overflow-y: auto;">
+                        <div class="text-center py-4 text-muted small">
+                            Analizowanie powtarzalnych awarii...
                         </div>
-                        <ul class="small text-muted ps-3 mb-0">
-                            <li><strong>Auto-wykrywanie drukarek:</strong> Drukarki korytarzowe Ricoh (15.60) i Konica (15.50) + automatycznie drukarki w pokojach (15.x/115.x).</li>
-                            <li><strong>Użytkownik i pokój:</strong> Komputer sam raportuje aktywnego użytkownika, a pokój i referat możesz przypisać bezpośrednio z tabeli.</li>
-                            <li><strong>Centralne aktualizacje:</strong> Zmiana kodu na serwerze WWW wchodzi natychmiast u wszystkich bez odwiedzania stanowisk.</li>
-                        </ul>
                     </div>
                 </div>
             </div>
@@ -374,6 +374,50 @@ if (is_string($gitOut) && strpos($gitOut, '|') !== false) {
         </div>
     </div>
 
+    <!-- Modal: Dystrybucja i Auto-Aktualizacja (Auto-Patcher) -->
+    <div class="modal fade" id="autoPatcherModal" tabindex="-1" aria-labelledby="autoPatcherModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-bottom bg-light py-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-robot fs-4 text-primary"></i>
+                        <h4 class="modal-title h6 fw-bold mb-0" id="autoPatcherModalLabel">
+                            Dystrybucja i Auto-Aktualizacja (Auto-Patcher)
+                        </h4>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zamknij"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="small text-secondary mb-2">
+                        Dzięki modułowi <strong>Bootstrap</strong> nie musisz ręcznie kopiować plików na stacje robocze. Komputery (w AD i poza AD) pobierają najnowszy skrypt bezpośrednio po IP z serwera:
+                    </p>
+                    <div class="bg-light p-3 rounded border font-monospace small mb-3 text-break user-select-all">
+                        conhost.exe --headless powershell.exe -ExecutionPolicy Bypass -NoProfile -Command "iex (New-Object System.Net.WebClient).DownloadString('http://192.168.13.14/agent/bootstrap.ps1')"
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <a href="agent/ZainstalujAgent.bat" download="ZainstalujAgent.bat" class="btn btn-sm btn-success">
+                            <i class="bi bi-download me-1"></i>Pobierz ZainstalujAgent.bat
+                        </a>
+                        <a href="agent/TestMonitor.bat" download="TestMonitor.bat" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-terminal me-1"></i>Pobierz TestMonitor.bat
+                        </a>
+                        <a href="agent/bootstrap.ps1" download="bootstrap.ps1" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-file-earmark-code me-1"></i>Pobierz bootstrap.ps1
+                        </a>
+                    </div>
+                    <ul class="small text-muted ps-3 mb-0">
+                        <li><strong>Auto-wykrywanie drukarek:</strong> Drukarki korytarzowe Ricoh (15.60) i Konica (15.50) + automatycznie drukarki w pokojach (15.x/115.x).</li>
+                        <li><strong>Użytkownik i pokój:</strong> Komputer sam raportuje aktywnego użytkownika, a pokój i referat możesz przypisać bezpośrednio z tabeli.</li>
+                        <li><strong>Centralne aktualizacje:</strong> Zmiana kodu na serwerze WWW wchodzi natychmiast u wszystkich bez odwiedzania stanowisk.</li>
+                    </ul>
+                </div>
+                <div class="modal-footer border-top py-2">
+                    <button type="button" class="btn btn-sm btn-primary" data-bs-dismiss="modal">Zamknij</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal: Wdrożenie Active Directory (GPO) -->
     <div class="modal fade" id="gpoModal" tabindex="-1" aria-labelledby="gpoModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -388,12 +432,12 @@ if (is_string($gitOut) && strpos($gitOut, '|') !== false) {
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zamknij"></button>
                 </div>
                 <div class="modal-body p-4">
-                    <h6 class="fw-bold text-dark mb-2">1. Harmonogram zadań przez GPO (Zalecane)</h6>
+                    <h6 class="fw-bold text-dark mb-2">1. Harmonogram zadań przez GPO (Zalecane — bez mrugania konsoli)</h6>
                     <p class="small text-secondary mb-2">
-                        W konsoli <code>gpmc.msc</code> przejdź do: <strong>Konfiguracja komputera → Preferencje → Ustawienia panelu sterowania → Zaplanowane zadania</strong> i dodaj zadanie z wyzwalaczem co 15 minut:
+                        W konsoli <code>gpmc.msc</code> w akcji zadania ustaw Program: <code>conhost.exe</code>, a w argumentach wklej (działa po IP również poza domeną):
                     </p>
                     <div class="bg-light p-3 rounded border font-monospace small mb-3 text-break user-select-all">
-                        powershell.exe -ExecutionPolicy Bypass -WindowStyle Hidden -Command "iex (New-Object Net.WebClient).DownloadString('http://adminmonitor.gminaleszno.local/agent/bootstrap.ps1')"
+                        --headless powershell.exe -ExecutionPolicy Bypass -NoProfile -Command "iex (New-Object System.Net.WebClient).DownloadString('http://192.168.13.14/agent/bootstrap.ps1')"
                     </div>
 
                     <h6 class="fw-bold text-dark mb-2">2. Alternatywa: Skrypt startowy komputera (Startup Script)</h6>
@@ -607,7 +651,7 @@ if (is_string($gitOut) && strpos($gitOut, '|') !== false) {
     <!-- Bootstrap 5 Bundle JS CDN -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
     <!-- Skrypt Dashboardu -->
-    <script src="assets/js/dashboard.js?v=3.4"></script>
+    <script src="assets/js/dashboard.js?v=3.5"></script>
 </body>
 </html>
 

@@ -50,6 +50,7 @@ document.addEventListener("DOMContentLoaded", () => {
         searchInput.addEventListener("input", (e) => {
             deviceFilters.search = e.target.value.toLowerCase().trim();
             applyDeviceFilters();
+            renderMassIncidents(currentDevices);
         });
     }
 
@@ -58,6 +59,7 @@ document.addEventListener("DOMContentLoaded", () => {
         deptSelect.addEventListener("change", (e) => {
             deviceFilters.department = e.target.value;
             applyDeviceFilters();
+            renderMassIncidents(currentDevices);
         });
     }
 
@@ -66,6 +68,7 @@ document.addEventListener("DOMContentLoaded", () => {
         roomInput.addEventListener("input", (e) => {
             deviceFilters.room = e.target.value.toLowerCase().trim();
             applyDeviceFilters();
+            renderMassIncidents(currentDevices);
         });
     }
 
@@ -74,6 +77,7 @@ document.addEventListener("DOMContentLoaded", () => {
         statusSelect.addEventListener("change", (e) => {
             deviceFilters.status = e.target.value;
             applyDeviceFilters();
+            renderMassIncidents(currentDevices);
         });
     }
 
@@ -86,6 +90,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (roomInput) roomInput.value = "";
             if (statusSelect) statusSelect.value = "";
             applyDeviceFilters();
+            renderMassIncidents(currentDevices);
         });
     }
 
@@ -218,6 +223,7 @@ async function loadDashboard(isAutoRefresh = false) {
             updateSummaryCards(data.summary || {});
             updateDepartmentDropdownOptions(currentDevices);
             applyDeviceFilters();
+            renderMassIncidents(currentDevices);
             updateRefreshTimestamp(data.timestamp);
 
             if (activeModalDeviceId) {
@@ -320,6 +326,7 @@ function initDeviceTableSorting() {
             }
             updateSortIndicators();
             applyDeviceFilters();
+            renderMassIncidents(currentDevices);
         });
     });
     updateSortIndicators();
@@ -850,6 +857,90 @@ function renderModalContent(dev) {
 
     testsHtml += `</tbody></table></div>`;
     testsContainer.innerHTML = testsHtml;
+}
+
+function renderMassIncidents(devices) {
+    const container = document.getElementById("mass-incidents-container");
+    const badge = document.getElementById("mass-incidents-badge");
+    if (!container) return;
+
+    if (!devices || devices.length === 0) {
+        if (badge) badge.textContent = "0 zbiorczych";
+        container.innerHTML = `<div class="text-center py-4 text-muted small">Brak stacji do analizy</div>`;
+        return;
+    }
+
+    const groups = new Map();
+    const addHit = (key, title, severity, host, msg) => {
+        if (!groups.has(key)) {
+            groups.set(key, { key, title, errors: 0, warnings: 0, hosts: [] });
+        }
+        const g = groups.get(key);
+        if (severity === "ERROR") g.errors++;
+        else g.warnings++;
+        g.hosts.push({ host, severity, msg });
+    };
+
+    for (const dev of devices) {
+        const host = dev.hostname || "Nieznany";
+        const tests = dev.latest_tests || [];
+        for (const t of tests) {
+            if (t.status === "ERROR" || t.status === "WARNING") {
+                addHit(t.check_key || t.check_name, t.check_name || t.check_key, t.status, host, t.message || "");
+            }
+        }
+        if (dev.pending_reboot == 1 || dev.updates_status === "PENDING_REBOOT") {
+            addHit("_pending_reboot", "Wymagany restart Windows Update", "WARNING", host, "Oczekuje na restart po aktualizacjach");
+        }
+    }
+
+    const massList = Array.from(groups.values())
+        .filter(g => g.hosts.length >= 2)
+        .sort((a, b) => (b.errors - a.errors) || (b.hosts.length - a.hosts.length));
+
+    if (badge) {
+        badge.textContent = massList.length > 0 ? `${massList.length} zbiorczych` : "Brak zbiorczych";
+        badge.className = massList.length > 0
+            ? "badge bg-danger-subtle text-danger-emphasis border border-danger-subtle"
+            : "badge bg-success-subtle text-success-emphasis border border-success-subtle";
+    }
+
+    if (massList.length === 0) {
+        container.innerHTML = `
+            <div class="text-center py-5 text-muted small">
+                <i class="bi bi-check-circle fs-4 text-success d-block mb-1"></i>
+                Brak zbiorczych awarii (problemy występują najwyżej na pojedynczych stacjach).
+            </div>
+        `;
+        return;
+    }
+
+    let html = `<div class="list-group list-group-flush">`;
+    for (const g of massList) {
+        const isCrit = g.errors > 0;
+        const countBadge = isCrit
+            ? `<span class="badge bg-danger rounded-pill">${g.hosts.length} stacji</span>`
+            : `<span class="badge bg-warning text-dark rounded-pill">${g.hosts.length} stacji</span>`;
+        const hostChips = g.hosts.slice(0, 8).map(h => {
+            const cls = h.severity === "ERROR" ? "bg-danger-subtle text-danger-emphasis border-danger-subtle" : "bg-warning-subtle text-warning-emphasis border-warning-subtle";
+            return `<span class="badge ${cls} border fw-normal" title="${escapeHtml(h.msg)}">${escapeHtml(h.host)}</span>`;
+        }).join(" ");
+        const moreCount = g.hosts.length > 8 ? `<span class="text-muted small">+${g.hosts.length - 8} więcej</span>` : "";
+
+        html += `
+            <div class="list-group-item py-2 px-3">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                    <div class="fw-semibold text-dark small">${escapeHtml(g.title)}</div>
+                    ${countBadge}
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-1">
+                    ${hostChips} ${moreCount}
+                </div>
+            </div>
+        `;
+    }
+    html += `</div>`;
+    container.innerHTML = html;
 }
 
 async function loadIncidents() {
