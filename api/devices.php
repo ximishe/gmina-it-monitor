@@ -23,6 +23,7 @@ try {
             d.id,
             d.device_uuid,
             d.hostname,
+            d.domain,
             d.os_name,
             d.os_version,
             d.ip_address,
@@ -75,6 +76,8 @@ try {
     foreach ($devices as $dev) {
         $computedOnline = computeOnlineStatus($dev['last_seen'], $offlineThreshold);
         $relativeTime = formatRelativeTime($dev['last_seen']);
+        $domainVal = trim((string)($dev['domain'] ?? ''));
+        $isAd = ($domainVal !== '' && strcasecmp($domainVal, 'WORKGROUP') !== 0);
 
         if ($computedOnline === 'ONLINE') {
             $summary['online']++;
@@ -92,6 +95,7 @@ try {
 
         $dev['computed_status'] = $computedOnline;
         $dev['last_seen_relative'] = $relativeTime;
+        $dev['is_ad'] = $isAd;
         $dev['latest_tests'] = $latestTests;
 
         if (!empty($dev['monitors']) && is_string($dev['monitors'])) {

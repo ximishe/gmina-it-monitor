@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Gmina IT Monitor - Agent PowerShell (stacja robocza Windows)
 .DESCRIPTION
@@ -148,18 +148,28 @@ if (-not $OfficeVersion) { $OfficeVersion = "Brak Office" }
 # 3. Zbieranie informacji o komputerze i karcie LAN
 Write-Host "`n[1/3] Wykrywanie konfiguracji stacji..." -ForegroundColor Yellow
 $Hostname = $env:COMPUTERNAME
-$DomainName = $env:USERDNSDOMAIN
+$DomainName = ""
 $OsName = "Windows"
 $OsVersion = ""
 
-# Wykrywanie zalogowanego użytkownika
+# Wykrywanie zalogowanego użytkownika oraz przynależności do domeny AD
 $LoggedUser = $env:USERNAME
 try {
     $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue
-    if ($cs -and $cs.UserName) {
-        $LoggedUser = $cs.UserName.Split('\')[-1]
+    if ($cs) {
+        if ($cs.UserName) {
+            $LoggedUser = $cs.UserName.Split('\')[-1]
+        }
+        if ($cs.PartOfDomain -eq $true -and -not [string]::IsNullOrWhiteSpace($cs.Domain)) {
+            $DomainName = [string]$cs.Domain
+        } elseif ($cs.PartOfDomain -eq $false) {
+            $DomainName = "WORKGROUP"
+        }
     }
 } catch {}
+if ([string]::IsNullOrWhiteSpace($DomainName) -and $env:USERDNSDOMAIN) {
+    $DomainName = $env:USERDNSDOMAIN
+}
 
 # Wykrywanie stanu Windows Update i oczekującego restartu
 $PendingReboot = $false

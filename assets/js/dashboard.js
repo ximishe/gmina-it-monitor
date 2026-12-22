@@ -15,7 +15,13 @@ let deviceFilters = {
     status: ""
 };
 
+let deviceSort = {
+    key: "last_seen",
+    dir: "desc"
+};
+
 document.addEventListener("DOMContentLoaded", () => {
+    initDeviceTableSorting();
     loadDashboard();
     loadIncidents();
     initSystemUpdate();
@@ -286,6 +292,8 @@ function applyDeviceFilters() {
         }
     }
 
+    filtered = sortDevices(filtered);
+
     const counter = document.getElementById("filtered-devices-count");
     if (counter) {
         if (filtered.length !== currentDevices.length) {
@@ -298,6 +306,107 @@ function applyDeviceFilters() {
     renderDevicesTable(filtered);
 }
 
+function initDeviceTableSorting() {
+    const headers = document.querySelectorAll(".main-devices-table th.sortable-th");
+    headers.forEach(th => {
+        th.addEventListener("click", () => {
+            const key = th.getAttribute("data-sort");
+            if (!key) return;
+            if (deviceSort.key === key) {
+                deviceSort.dir = deviceSort.dir === "asc" ? "desc" : "asc";
+            } else {
+                deviceSort.key = key;
+                deviceSort.dir = (key === "last_seen" || key === "status" || key === "ad") ? "desc" : "asc";
+            }
+            updateSortIndicators();
+            applyDeviceFilters();
+        });
+    });
+    updateSortIndicators();
+}
+
+function updateSortIndicators() {
+    const headers = document.querySelectorAll(".main-devices-table th.sortable-th");
+    headers.forEach(th => {
+        const key = th.getAttribute("data-sort");
+        const icon = th.querySelector(".sort-icon");
+        th.classList.remove("sort-active");
+        if (icon) {
+            icon.className = "bi bi-arrow-down-up sort-icon ms-1 text-muted";
+        }
+        if (key === deviceSort.key) {
+            th.classList.add("sort-active");
+            if (icon) {
+                icon.className = deviceSort.dir === "asc"
+                    ? "bi bi-sort-up sort-icon ms-1"
+                    : "bi bi-sort-down sort-icon ms-1";
+            }
+        }
+    });
+}
+
+function ipToNumber(ip) {
+    if (!ip || typeof ip !== "string") return null;
+    const parts = ip.trim().split(".");
+    if (parts.length !== 4) return null;
+    let num = 0;
+    for (const p of parts) {
+        const n = parseInt(p, 10);
+        if (isNaN(n) || n < 0 || n > 255) return null;
+        num = num * 256 + n;
+    }
+    return num;
+}
+
+function sortDevices(devices) {
+    const list = [...devices];
+    const dirMul = deviceSort.dir === "asc" ? 1 : -1;
+    const key = deviceSort.key;
+
+    list.sort((a, b) => {
+        let cmp = 0;
+        if (key === "status") {
+            const onlineA = a.computed_status === "ONLINE" ? 1 : 0;
+            const onlineB = b.computed_status === "ONLINE" ? 1 : 0;
+            cmp = onlineA - onlineB;
+            if (cmp === 0) {
+                const sev = { OK: 3, WARNING: 2, ERROR: 1, UNKNOWN: 0 };
+                cmp = (sev[a.overall_status] || 0) - (sev[b.overall_status] || 0);
+            }
+        } else if (key === "last_seen") {
+            const tA = a.last_seen ? Date.parse(a.last_seen.replace(" ", "T")) || 0 : 0;
+            const tB = b.last_seen ? Date.parse(b.last_seen.replace(" ", "T")) || 0 : 0;
+            cmp = tA - tB;
+        } else if (key === "ad") {
+            const adRank = d => d.domain ? (d.is_ad ? 2 : 1) : 0;
+            cmp = adRank(a) - adRank(b);
+        } else if (key === "hostname") {
+            cmp = (a.hostname || "").localeCompare(b.hostname || "", "pl", { sensitivity: "base" });
+        } else if (key === "room") {
+            const rA = (a.room_number || "").trim();
+            const rB = (b.room_number || "").trim();
+            if (!rA && !rB) cmp = 0;
+            else if (!rA) return 1;
+            else if (!rB) return -1;
+            else cmp = rA.localeCompare(rB, "pl", { numeric: true, sensitivity: "base" });
+        } else if (key === "ip") {
+            const ipA = ipToNumber(a.ip_address);
+            const ipB = ipToNumber(b.ip_address);
+            if (ipA === null && ipB === null) cmp = 0;
+            else if (ipA === null) return 1;
+            else if (ipB === null) return -1;
+            else cmp = ipA - ipB;
+        }
+
+        if (cmp === 0) {
+            return (a.hostname || "").localeCompare(b.hostname || "", "pl", { sensitivity: "base" });
+        }
+        return cmp * dirMul;
+    });
+
+    return list;
+}
+
 function renderDevicesTable(devices) {
     const tbody = document.getElementById("devices-table-body");
     if (!tbody) return;
@@ -305,7 +414,7 @@ function renderDevicesTable(devices) {
     if (!devices || devices.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="9" class="text-center py-5">
+                <td colspan="10" class="text-center py-5">
                     <div class="text-muted">
                         <i class="bi bi-display fs-1 d-block mb-2 text-secondary"></i>
                         <h6 class="fw-semibold mb-1">Brak komputerów spełniających kryteria</h6>
@@ -437,8 +546,23 @@ function renderDevicesTable(devices) {
             printersBadgesHtml = `<div class="text-muted small"><i class="bi bi-printer me-1"></i>Brak zarejestrowanych drukarek</div>`;
         }
 
+        let adBadgeHtml = `<span class="text-muted" title="Oczekuje na raport z agenta"><i class="bi bi-question-circle fs-5"></i></span>`;
+        if (dev.domain && dev.domain.trim() !== "") {
+            if (dev.is_ad) {
+                adBadgeHtml = `<span class="text-success" title="W domenie AD: ${escapeHtml(dev.domain)}"><i class="bi bi-check-circle-fill fs-5"></i></span>`;
+            } else {
+                adBadgeHtml = `<span class="text-danger" title="Poza Active Directory (${escapeHtml(dev.domain)})"><i class="bi bi-x-circle-fill fs-5"></i></span>`;
+            }
+        }
+
         rowsHtml += `
             <tr id="device-row-${dev.id}">
+                <td>${statusBadge}</td>
+                <td>
+                    <div class="text-dark small fw-semibold">${relativeLastSeen}</div>
+                    <div class="text-muted small" style="font-size: 0.75rem;">${fullLastSeen}</div>
+                </td>
+                <td class="text-center">${adBadgeHtml}</td>
                 <td>
                     <div class="d-flex align-items-center">
                         <div class="bg-light p-2 rounded me-2 border text-primary">
@@ -468,10 +592,10 @@ function renderDevicesTable(devices) {
                     </div>
                 </td>
                 <td>
-                    ${snHtml}
+                    <span class="font-monospace text-dark fw-bold">${ipText}</span>
                 </td>
                 <td>
-                    <span class="font-monospace text-dark fw-bold">${ipText}</span>
+                    ${snHtml}
                 </td>
                 <td>
                     ${printersBadgesHtml}
@@ -484,11 +608,6 @@ function renderDevicesTable(devices) {
                     <div class="mt-1">${updatesBadge}</div>
                     ${swBtn}
                 </td>
-                <td>
-                    <div class="text-dark small">${relativeLastSeen}</div>
-                    <div class="text-muted small" style="font-size: 0.75rem;">${fullLastSeen}</div>
-                </td>
-                <td>${statusBadge}</td>
                 <td class="text-end">
                     <button class="btn btn-sm btn-outline-primary me-1" onclick="openDeviceModal(${dev.id})">
                         <i class="bi bi-sliders me-1"></i>Testy

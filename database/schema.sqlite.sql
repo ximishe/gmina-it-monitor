@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS devices (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     device_uuid TEXT NOT NULL UNIQUE,
     hostname TEXT NOT NULL,
+    domain TEXT DEFAULT NULL,
     department TEXT DEFAULT NULL,
     room_number TEXT DEFAULT NULL,
     logged_user TEXT DEFAULT NULL,

@@ -282,6 +282,7 @@ function processHeartbeat(PDO $pdo, array $device, array $payload): array {
         }
 
         $loggedUser = sanitizeString($computer['logged_user'] ?? '', 128);
+        $domainName = !empty($computer['domain']) ? sanitizeString($computer['domain'], 128) : null;
         $roomNumber = !empty($computer['room_number']) ? sanitizeString($computer['room_number'], 64) : null;
         $updatesStatus = sanitizeString($computer['updates_status'] ?? 'OK', 32);
         $lastUpdateDate = sanitizeString($computer['last_update_date'] ?? '', 64);
@@ -295,6 +296,7 @@ function processHeartbeat(PDO $pdo, array $device, array $payload): array {
         $stmtUpdateDev = $pdo->prepare("
             UPDATE devices SET
                 hostname = :hostname,
+                domain = COALESCE(:domain, domain),
                 os_name = :os_name,
                 os_version = :os_version,
                 ip_address = :ip_address,
@@ -319,6 +321,7 @@ function processHeartbeat(PDO $pdo, array $device, array $payload): array {
 
         $stmtUpdateDev->execute([
             ':hostname' => $hostname,
+            ':domain' => $domainName,
             ':os_name' => $osName,
             ':os_version' => $osVersion,
             ':ip_address' => $ipAddress,
