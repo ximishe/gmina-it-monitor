@@ -568,9 +568,17 @@ function renderDevicesTable(devices) {
             }
         }
 
+        const agentVer = (dev.agent_version && dev.agent_version.trim()) ? dev.agent_version.trim() : '';
+        const agentVerHtml = agentVer
+            ? `<div class="mt-1"><span class="badge bg-light text-secondary border py-0 px-1 font-monospace" style="font-size: 0.68rem;" title="Wersja skryptu agenta">v${escapeHtml(agentVer)}</span></div>`
+            : '';
+
         rowsHtml += `
             <tr id="device-row-${dev.id}">
-                <td>${statusBadge}</td>
+                <td>
+                    ${statusBadge}
+                    ${agentVerHtml}
+                </td>
                 <td>
                     <div class="text-dark small fw-semibold">${relativeLastSeen}</div>
                     <div class="text-muted small" style="font-size: 0.75rem;">${fullLastSeen}</div>
