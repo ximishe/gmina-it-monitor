@@ -34,7 +34,7 @@ if (Test-Path $ConfigFile) {
 # Wartości domyślne (działają nawet przy braku pliku config.ps1 przy pobraniu przez GPO)
 $ApiUrl      = if ($Config.ApiUrl)      { [string]$Config.ApiUrl }      else { "http://192.168.13.14/api/heartbeat.php" }
 $DeviceToken = if ($Config.DeviceToken) { [string]$Config.DeviceToken } else { "TUTAJ_WPISZ_WLASNY_LOSOWY_TAJNY_TOKEN" }
-$AgentVer    = if ($Config.AgentVersion) { [string]$Config.AgentVersion } else { "2612221321" }
+$AgentVer    = if ($Config.AgentVersion) { [string]$Config.AgentVersion } else { "26.12.22-13.22" }
 $PingTimeout = if ($Config.PingTimeoutMs) { [int]$Config.PingTimeoutMs } else { 1500 }
 $TcpTimeout  = if ($Config.TcpTimeoutMs)  { [int]$Config.TcpTimeoutMs }  else { 2000 }
 $HttpTimeout = if ($Config.HttpTimeoutMs) { [int]($Config.HttpTimeoutMs / 1000) } else { 5 }

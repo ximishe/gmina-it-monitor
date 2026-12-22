@@ -10,9 +10,9 @@ $config = getAppConfig();
 $appTitle = $config['app']['title'] ?? 'Gmina IT Monitor';
 $appSubtitle = $config['app']['subtitle'] ?? 'Lokalny monitoring infrastruktury Windows';
 
-// Automatyczne wykrywanie wersji (RRMMDDHHMM) i krótkiego hasha ostatniego commita Git
-$appVersionBadge = 'ver. ' . date('ymdHi', filemtime(__FILE__));
-$gitCmd = 'git -C ' . escapeshellarg(__DIR__) . ' -c safe.directory=' . escapeshellarg(__DIR__) . ' log -1 --format="%h|%cd" --date=format:"%y%m%d%H%M" 2>&1';
+// Automatyczne wykrywanie wersji (RR.MM.DD-HH.MM) i krótkiego hasha ostatniego commita Git
+$appVersionBadge = 'ver. ' . date('y.m.d-H.i', filemtime(__FILE__));
+$gitCmd = 'git -C ' . escapeshellarg(__DIR__) . ' -c safe.directory=' . escapeshellarg(__DIR__) . ' log -1 --format="%h|%cd" --date=format:"%y.%m.%d-%H.%M" 2>&1';
 $gitOut = @shell_exec($gitCmd);
 if (is_string($gitOut) && strpos($gitOut, '|') !== false) {
     [$gitHash, $gitDate] = explode('|', trim($gitOut), 2);
