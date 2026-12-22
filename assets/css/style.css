@@ -38,27 +38,43 @@ body {
 
 /* Liczniki podsumowania */
 .stat-card {
+    border-left-width: 3px !important;
     transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
+.stat-card-primary { border-left-color: #0d6efd !important; }
+.stat-card-success { border-left-color: #10b981 !important; }
+.stat-card-danger  { border-left-color: #ef4444 !important; }
+.stat-card-secondary { border-left-color: #64748b !important; }
+
 .stat-card:hover {
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.06);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06);
+}
+
+.stat-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.stat-sub {
+    font-size: 0.73rem;
 }
 
 .stat-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 8px;
+    width: 34px;
+    height: 34px;
+    border-radius: 7px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.25rem;
+    font-size: 1rem;
 }
 
 .stat-number {
-    font-size: 1.85rem;
+    font-size: 1.4rem;
     font-weight: 700;
-    line-height: 1.2;
+    line-height: 1.15;
 }
 
 /* Tabela urządzeń i siatka danych (wyraźny zarys linii + 2 kolory na przemian) */

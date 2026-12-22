@@ -33,7 +33,7 @@ if (is_string($gitOut) && strpos($gitOut, '|') !== false) {
     <!-- Bootstrap Icons CDN -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <!-- Własny arkusz stylów -->
-    <link rel="stylesheet" href="assets/css/style.css?v=2.2">
+    <link rel="stylesheet" href="assets/css/style.css?v=2.3">
 </head>
 <body>
 
@@ -76,67 +76,75 @@ if (is_string($gitOut) && strpos($gitOut, '|') !== false) {
     </header>
 
     <!-- Główna zawartość -->
-    <main class="container-fluid py-4 px-4 flex-grow-1">
+    <main class="container-fluid py-3 px-4 flex-grow-1">
         
         <!-- Karty podsumowania -->
-        <div class="row g-3 mb-4">
-            <div class="col-12 col-sm-6 col-xl-3">
-                <div class="card stat-card h-100 p-3">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <div class="text-muted small fw-semibold text-uppercase">Wszystkie stacje</div>
-                            <div id="stat-total" class="stat-number text-dark mt-1">0</div>
+        <div class="row g-2 mb-3">
+            <div class="col-6 col-xl-3">
+                <div class="card stat-card stat-card-primary h-100 px-3 py-2" title="Zarejestrowane w systemie">
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                        <div class="min-w-0">
+                            <div class="stat-label text-muted text-uppercase text-truncate">Wszystkie stacje</div>
+                            <div class="d-flex align-items-baseline gap-2">
+                                <span id="stat-total" class="stat-number text-dark">0</span>
+                                <span class="stat-sub text-muted d-none d-md-inline">w systemie</span>
+                            </div>
                         </div>
-                        <div class="stat-icon bg-light text-primary border">
+                        <div class="stat-icon bg-primary-subtle text-primary border border-primary-subtle flex-shrink-0">
                             <i class="bi bi-pc-display"></i>
                         </div>
                     </div>
-                    <div class="text-muted small mt-2">Zarejestrowane w systemie</div>
                 </div>
             </div>
 
-            <div class="col-12 col-sm-6 col-xl-3">
-                <div class="card stat-card h-100 p-3">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <div class="text-muted small fw-semibold text-uppercase">Online</div>
-                            <div id="stat-online" class="stat-number text-success mt-1">0</div>
+            <div class="col-6 col-xl-3">
+                <div class="card stat-card stat-card-success h-100 px-3 py-2" title="Raport w ciągu ostatnich 15 min">
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                        <div class="min-w-0">
+                            <div class="stat-label text-muted text-uppercase text-truncate">Online</div>
+                            <div class="d-flex align-items-baseline gap-2">
+                                <span id="stat-online" class="stat-number text-success">0</span>
+                                <span class="stat-sub text-muted d-none d-md-inline">ostatnie 15 min</span>
+                            </div>
                         </div>
-                        <div class="stat-icon bg-success-subtle text-success border border-success-subtle">
+                        <div class="stat-icon bg-success-subtle text-success border border-success-subtle flex-shrink-0">
                             <i class="bi bi-check-circle"></i>
                         </div>
                     </div>
-                    <div class="text-muted small mt-2">Raport w ciągu ostatnich 15 min</div>
                 </div>
             </div>
 
-            <div class="col-12 col-sm-6 col-xl-3">
-                <div class="card stat-card h-100 p-3">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <div class="text-muted small fw-semibold text-uppercase">Problemy</div>
-                            <div id="stat-issues" class="stat-number text-danger mt-1">0</div>
+            <div class="col-6 col-xl-3">
+                <div class="card stat-card stat-card-danger h-100 px-3 py-2" title="Aktywne awarie i błędy testów">
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                        <div class="min-w-0">
+                            <div class="stat-label text-muted text-uppercase text-truncate">Problemy</div>
+                            <div class="d-flex align-items-baseline gap-2">
+                                <span id="stat-issues" class="stat-number text-danger">0</span>
+                                <span class="stat-sub text-muted d-none d-md-inline">awarie i błędy</span>
+                            </div>
                         </div>
-                        <div class="stat-icon bg-danger-subtle text-danger border border-danger-subtle">
+                        <div class="stat-icon bg-danger-subtle text-danger border border-danger-subtle flex-shrink-0">
                             <i class="bi bi-exclamation-triangle"></i>
                         </div>
                     </div>
-                    <div class="text-muted small mt-2">Aktywne awarie i błędy testów</div>
                 </div>
             </div>
 
-            <div class="col-12 col-sm-6 col-xl-3">
-                <div class="card stat-card h-100 p-3">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <div class="text-muted small fw-semibold text-uppercase">Offline / Brak raportu</div>
-                            <div id="stat-offline" class="stat-number text-secondary mt-1">0</div>
+            <div class="col-6 col-xl-3">
+                <div class="card stat-card stat-card-secondary h-100 px-3 py-2" title="Brak raportu powyżej 15 min">
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                        <div class="min-w-0">
+                            <div class="stat-label text-muted text-uppercase text-truncate">Offline</div>
+                            <div class="d-flex align-items-baseline gap-2">
+                                <span id="stat-offline" class="stat-number text-secondary">0</span>
+                                <span class="stat-sub text-muted d-none d-md-inline">powyżej 15 min</span>
+                            </div>
                         </div>
-                        <div class="stat-icon bg-secondary-subtle text-secondary border border-secondary-subtle">
+                        <div class="stat-icon bg-secondary-subtle text-secondary border border-secondary-subtle flex-shrink-0">
                             <i class="bi bi-clock"></i>
                         </div>
                     </div>
-                    <div class="text-muted small mt-2">Brak raportu powyżej 15 min</div>
                 </div>
             </div>
         </div>
