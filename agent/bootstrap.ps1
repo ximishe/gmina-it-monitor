@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Gmina IT Monitor - Active Directory Bootstrap Launcher (Auto-Patcher)
 .DESCRIPTION
@@ -31,25 +31,55 @@ if (-not (Test-Path $CacheDir)) {
 
 $localScript = Join-Path $CacheDir "monitor.ps1"
 $tempScript  = Join-Path $CacheDir "monitor.tmp.ps1"
+$etagFile    = Join-Path $CacheDir "monitor.etag"
 
-# 1. Pobierz najnowszą wersję skryptu z serwera WWW
+# 1. Sprawdź nagłówek ETag / Last-Modified na serwerze (pobieraj tylko gdy plik się zmienił)
+$needDownload = $true
+$remoteTag = ""
 try {
-    $wc = New-Object System.Net.WebClient
-    $wc.Encoding = [System.Text.Encoding]::UTF8
-    $wc.Headers.Add("User-Agent", "GminaITMonitor-Bootstrap/2.0 ($env:COMPUTERNAME)")
-    
-    # Pobranie do pliku tymczasowego
-    $wc.DownloadFile($ServerUrl, $tempScript)
+    $req = [System.Net.WebRequest]::Create($ServerUrl)
+    $req.Method = "HEAD"
+    $req.Timeout = 3000
+    $resp = $req.GetResponse()
+    $etag = $resp.Headers["ETag"]
+    $lastMod = $resp.Headers["Last-Modified"]
+    $len = $resp.ContentLength
+    $resp.Close()
 
-    if ((Test-Path $tempScript) -and ((Get-Item $tempScript).Length -gt 1024)) {
-        # Nadpisanie lokalnego skryptu tylko gdy pobrany plik jest poprawny
-        Copy-Item -Path $tempScript -Destination $localScript -Force
-        Remove-Item -Path $tempScript -Force -ErrorAction SilentlyContinue
+    $remoteTag = if ($etag) { $etag.Trim() } elseif ($lastMod) { "$lastMod|$len" } else { "" }
+    if ((Test-Path $localScript) -and (Test-Path $etagFile) -and $remoteTag) {
+        $localTag = (Get-Content -Path $etagFile -Raw -ErrorAction SilentlyContinue)
+        if ($localTag -and ($localTag.Trim() -eq $remoteTag)) {
+            $needDownload = $false
+        }
     }
 } catch {
-    # W przypadku braku sieci lub niedostępności serwera, skrypt przechodzi do wykonania ostatniej lokalnej kopii
-    if (Test-Path $tempScript) {
-        Remove-Item -Path $tempScript -Force -ErrorAction SilentlyContinue
+    # Jeśli HEAD zawiedzie, przy braku lokalnego skryptu spróbuj pobrać normalnie
+    if (Test-Path $localScript) { $needDownload = $false }
+}
+
+if ($needDownload) {
+    try {
+        $wc = New-Object System.Net.WebClient
+        $wc.Encoding = [System.Text.Encoding]::UTF8
+        $wc.Headers.Add("User-Agent", "GminaITMonitor-Bootstrap/2.0 ($env:COMPUTERNAME)")
+        
+        # Pobranie do pliku tymczasowego
+        $wc.DownloadFile($ServerUrl, $tempScript)
+
+        if ((Test-Path $tempScript) -and ((Get-Item $tempScript).Length -gt 1024)) {
+            # Nadpisanie lokalnego skryptu tylko gdy pobrany plik jest poprawny
+            Copy-Item -Path $tempScript -Destination $localScript -Force
+            Remove-Item -Path $tempScript -Force -ErrorAction SilentlyContinue
+            if ($remoteTag) {
+                Set-Content -Path $etagFile -Value $remoteTag -Encoding ASCII -Force
+            }
+        }
+    } catch {
+        # W przypadku braku sieci lub niedostępności serwera, skrypt przechodzi do wykonania ostatniej lokalnej kopii
+        if (Test-Path $tempScript) {
+            Remove-Item -Path $tempScript -Force -ErrorAction SilentlyContinue
+        }
     }
 }
 
