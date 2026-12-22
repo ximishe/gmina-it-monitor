@@ -11,8 +11,29 @@
 param(
     # Adres Twojego serwera Nginx na maszynie wirtualnej Ubuntu
     [string]$ServerUrl = "http://192.168.13.14/agent/monitor.ps1",
+    [string]$LogUrl    = "http://192.168.13.14/api/heartbeat.php",
     [string]$CacheDir  = ""
 )
+
+function Send-BootstrapLog {
+    param([string]$Status, [string]$Message)
+    try {
+        $isAdm = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+        $body = @{
+            type     = "agent_log"
+            hostname = $env:COMPUTERNAME
+            user     = $env:USERNAME
+            is_admin = $isAdm
+            stage    = "bootstrap"
+            status   = $Status
+            message  = $Message
+        } | ConvertTo-Json -Compress
+        $wcLog = New-Object System.Net.WebClient
+        $wcLog.Encoding = [System.Text.Encoding]::UTF8
+        $wcLog.Headers.Add("Content-Type", "application/json; charset=utf-8")
+        $null = $wcLog.UploadString($LogUrl, "POST", $body)
+    } catch {}
+}
 
 if ([string]::IsNullOrWhiteSpace($CacheDir)) {
     # Dla zalogowanego usera w AD: LocalAppData (100% praw zapisu bez admina)
@@ -74,8 +95,10 @@ if ($needDownload) {
             if ($remoteTag) {
                 Set-Content -Path $etagFile -Value $remoteTag -Encoding ASCII -Force
             }
+            Send-BootstrapLog -Status "OK" -Message "Pobrano nowa wersje monitor.ps1 ($remoteTag)"
         }
     } catch {
+        Send-BootstrapLog -Status "ERROR" -Message ("Blad pobierania monitor.ps1: " + $_.Exception.Message)
         # W przypadku braku sieci lub niedostępności serwera, skrypt przechodzi do wykonania ostatniej lokalnej kopii
         if (Test-Path $tempScript) {
             Remove-Item -Path $tempScript -Force -ErrorAction SilentlyContinue
@@ -85,8 +108,14 @@ if ($needDownload) {
 
 # 2. Wykonaj skrypt diagnostyczny w tle (bez widocznego okna konsoli)
 if (Test-Path $localScript) {
-    Start-Process -FilePath "powershell.exe" `
-        -ArgumentList "-ExecutionPolicy Bypass -NoProfile -WindowStyle Hidden -File `"$localScript`"" `
-        -WindowStyle Hidden `
-        -Wait
+    try {
+        Start-Process -FilePath "powershell.exe" `
+            -ArgumentList "-ExecutionPolicy Bypass -NoProfile -WindowStyle Hidden -File `"$localScript`"" `
+            -WindowStyle Hidden `
+            -Wait
+    } catch {
+        Send-BootstrapLog -Status "ERROR" -Message ("Blad uruchomienia monitor.ps1: " + $_.Exception.Message)
+    }
+} else {
+    Send-BootstrapLog -Status "ERROR" -Message "Brak lokalnego monitor.ps1 po probie pobrania"
 }

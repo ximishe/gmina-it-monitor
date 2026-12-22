@@ -26,6 +26,15 @@ document.addEventListener("DOMContentLoaded", () => {
     loadIncidents();
     initSystemUpdate();
 
+    const agentLogsModal = document.getElementById("agentLogsModal");
+    if (agentLogsModal) {
+        agentLogsModal.addEventListener("show.bs.modal", () => loadAgentLogs());
+    }
+    const btnRefreshLogs = document.getElementById("btn-refresh-agent-logs");
+    if (btnRefreshLogs) {
+        btnRefreshLogs.addEventListener("click", () => loadAgentLogs());
+    }
+
     refreshTimer = setInterval(() => {
         loadDashboard(true);
         loadIncidents();
@@ -949,6 +958,42 @@ function renderMassIncidents(devices) {
     }
     html += `</div>`;
     container.innerHTML = html;
+}
+
+async function loadAgentLogs() {
+    const tbody = document.getElementById("agent-logs-table-body");
+    if (!tbody) return;
+    tbody.innerHTML = `<tr><td colspan="8" class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm me-2"></div>Ładowanie logów...</td></tr>`;
+    try {
+        const res = await fetch("api/agent_logs.php?limit=100");
+        const data = await res.json();
+        if (!data.success || !Array.isArray(data.logs) || data.logs.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="8" class="text-center py-4 text-muted">Brak zarejestrowanych logów diagnostycznych.</td></tr>`;
+            return;
+        }
+        tbody.innerHTML = data.logs.map(l => {
+            const stBadge = l.status === "ERROR"
+                ? `<span class="badge bg-danger">ERROR</span>`
+                : (l.status === "OK" ? `<span class="badge bg-success">OK</span>` : `<span class="badge bg-secondary">${escapeHtml(l.status)}</span>`);
+            const admIcon = l.is_admin == 1
+                ? `<i class="bi bi-shield-check text-success" title="Tak (Administrator)"></i>`
+                : `<i class="bi bi-person text-muted" title="Nie (Zwykły użytkownik)"></i>`;
+            return `
+                <tr>
+                    <td class="small text-muted font-monospace">${escapeHtml(l.created_at || "")}</td>
+                    <td class="fw-semibold small">${escapeHtml(l.hostname || "-")}</td>
+                    <td class="small">${escapeHtml(l.username || "-")}</td>
+                    <td class="small font-monospace">${escapeHtml(l.ip_address || "-")}</td>
+                    <td class="text-center">${admIcon}</td>
+                    <td><span class="badge bg-light text-dark border">${escapeHtml(l.stage || "-")}</span></td>
+                    <td>${stBadge}</td>
+                    <td class="small text-break">${escapeHtml(l.message || "")}</td>
+                </tr>
+            `;
+        }).join("");
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center py-4 text-danger">Błąd pobierania logów.</td></tr>`;
+    }
 }
 
 async function loadIncidents() {

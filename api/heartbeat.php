@@ -34,6 +34,40 @@ try {
 
     $payload = json_decode($rawInput, true);
 
+    // Obsługa lekkich zgłoszeń diagnostycznych (install / bootstrap / error) bez wymagania tokenu
+    if (is_array($payload) && ($payload['type'] ?? '') === 'agent_log') {
+        $logHost = sanitizeString((string)($payload['hostname'] ?? 'NIEZNANY'), 128) ?: 'NIEZNANY';
+        $logUser = sanitizeString((string)($payload['user'] ?? ''), 128);
+        $logIp   = sanitizeString((string)($_SERVER['REMOTE_ADDR'] ?? ''), 64);
+        $isAdmin = !empty($payload['is_admin']) ? 1 : 0;
+        $stage   = sanitizeString((string)($payload['stage'] ?? 'bootstrap'), 32) ?: 'bootstrap';
+        $status  = sanitizeString((string)($payload['status'] ?? 'INFO'), 16) ?: 'INFO';
+        $message = sanitizeString((string)($payload['message'] ?? ''), 1000);
+
+        $stmtLog = $pdo->prepare("
+            INSERT INTO agent_logs (hostname, username, ip_address, is_admin, stage, status, message, created_at)
+            VALUES (:hostname, :username, :ip_address, :is_admin, :stage, :status, :message, :created_at)
+        ");
+        $stmtLog->execute([
+            ':hostname'   => $logHost,
+            ':username'   => $logUser,
+            ':ip_address' => $logIp,
+            ':is_admin'   => $isAdmin,
+            ':stage'      => $stage,
+            ':status'     => $status,
+            ':message'    => $message,
+            ':created_at' => date('Y-m-d H:i:s')
+        ]);
+
+        // Utrzymuj maksymalnie 500 najnowszych logów
+        $pdo->exec("DELETE FROM agent_logs WHERE id NOT IN (SELECT id FROM agent_logs ORDER BY id DESC LIMIT 500)");
+
+        jsonResponse([
+            'success' => true,
+            'message' => 'Log diagnostyczny zapisany.'
+        ], 200);
+    }
+
     if (empty($token) && is_array($payload) && !empty($payload['token']) && is_string($payload['token'])) {
         $token = trim($payload['token']);
     }

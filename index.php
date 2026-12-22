@@ -62,6 +62,10 @@ if (is_string($gitOut) && strpos($gitOut, '|') !== false) {
                     <i class="bi bi-robot"></i>
                     <span>Auto-Patcher</span>
                 </button>
+                <button class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#agentLogsModal" id="btn-open-agent-logs" title="Podgląd błędów instalacji i bootstrapa z komputerów">
+                    <i class="bi bi-journal-text"></i>
+                    <span>Logi agentów</span>
+                </button>
                 <button class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#gpoModal">
                     <i class="bi bi-diagram-3"></i>
                     <span>Wdrożenie GPO</span>
@@ -374,6 +378,57 @@ if (is_string($gitOut) && strpos($gitOut, '|') !== false) {
         </div>
     </div>
 
+    <!-- Modal: Logi diagnostyczne agentów (install / bootstrap) -->
+    <div class="modal fade" id="agentLogsModal" tabindex="-1" aria-labelledby="agentLogsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-bottom bg-light py-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-journal-text fs-4 text-primary"></i>
+                        <div>
+                            <h4 class="modal-title h6 fw-bold mb-0" id="agentLogsModalLabel">
+                                Logi diagnostyczne agentów (Instalator / Bootstrap)
+                            </h4>
+                            <small class="text-muted">Zdalne zgłoszenia błędów i uruchomień ze stacji roboczych (ostatnie 100)</small>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="btn-refresh-agent-logs">
+                            <i class="bi bi-arrow-clockwise me-1"></i>Odśwież
+                        </button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zamknij"></button>
+                    </div>
+                </div>
+                <div class="modal-body p-0">
+                    <div class="table-responsive" style="max-height: 520px; overflow-y: auto;">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light sticky-top">
+                                <tr>
+                                    <th style="width: 14%;">Czas</th>
+                                    <th style="width: 14%;">Komputer</th>
+                                    <th style="width: 12%;">Użytkownik</th>
+                                    <th style="width: 10%;">IP</th>
+                                    <th style="width: 6%;" class="text-center">Admin</th>
+                                    <th style="width: 9%;">Etap</th>
+                                    <th style="width: 8%;">Status</th>
+                                    <th>Komunikat</th>
+                                </tr>
+                            </thead>
+                            <tbody id="agent-logs-table-body">
+                                <tr>
+                                    <td colspan="8" class="text-center py-4 text-muted">Kliknij „Odśwież”, aby pobrać logi...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer border-top py-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Zamknij</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal: Dystrybucja i Auto-Aktualizacja (Auto-Patcher) -->
     <div class="modal fade" id="autoPatcherModal" tabindex="-1" aria-labelledby="autoPatcherModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -654,7 +709,7 @@ if (is_string($gitOut) && strpos($gitOut, '|') !== false) {
     <!-- Bootstrap 5 Bundle JS CDN -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
     <!-- Skrypt Dashboardu -->
-    <script src="assets/js/dashboard.js?v=3.6"></script>
+    <script src="assets/js/dashboard.js?v=3.7"></script>
 </body>
 </html>
 
