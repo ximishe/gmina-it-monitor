@@ -404,6 +404,9 @@ if (is_string($gitOut) && strpos($gitOut, '|') !== false) {
                         <a href="agent/bootstrap.ps1" download="bootstrap.ps1" class="btn btn-sm btn-outline-primary">
                             <i class="bi bi-file-earmark-code me-1"></i>Pobierz bootstrap.ps1
                         </a>
+                        <a href="agent/OdinstalujAgenta.bat" download="OdinstalujAgenta.bat" class="btn btn-sm btn-outline-danger">
+                            <i class="bi bi-trash me-1"></i>Odinstaluj agenta (.bat)
+                        </a>
                     </div>
                     <ul class="small text-muted ps-3 mb-0">
                         <li><strong>Auto-wykrywanie drukarek:</strong> Drukarki korytarzowe Ricoh (15.60) i Konica (15.50) + automatycznie drukarki w pokojach (15.x/115.x).</li>
