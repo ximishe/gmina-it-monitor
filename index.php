@@ -33,7 +33,7 @@ if (is_string($gitOut) && strpos($gitOut, '|') !== false) {
     <!-- Bootstrap Icons CDN -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <!-- Własny arkusz stylów -->
-    <link rel="stylesheet" href="assets/css/style.css?v=2.1">
+    <link rel="stylesheet" href="assets/css/style.css?v=2.2">
 </head>
 <body>
 
@@ -192,20 +192,21 @@ if (is_string($gitOut) && strpos($gitOut, '|') !== false) {
                     <thead>
                         <tr>
                             <th style="width: 6%;" class="sortable-th" data-sort="status">Status <i class="bi bi-arrow-down-up sort-icon ms-1 text-muted"></i></th>
-                            <th style="width: 9%;" class="sortable-th" data-sort="last_seen">Ostatni kontakt <i class="bi bi-arrow-down-up sort-icon ms-1 text-muted"></i></th>
+                            <th style="width: 8%;" class="sortable-th" data-sort="last_seen">Kontakt <i class="bi bi-arrow-down-up sort-icon ms-1 text-muted"></i></th>
                             <th style="width: 4%;" class="sortable-th text-center" data-sort="ad" title="Przynależność do Active Directory">AD <i class="bi bi-arrow-down-up sort-icon ms-1 text-muted"></i></th>
-                            <th style="width: 13%;" class="sortable-th" data-sort="hostname">Komputer / Użytkownik <i class="bi bi-arrow-down-up sort-icon ms-1 text-muted"></i></th>
-                            <th style="width: 11%;" class="sortable-th" data-sort="room">Lokalizacja (Referat / Pokój) <i class="bi bi-arrow-down-up sort-icon ms-1 text-muted"></i></th>
-                            <th style="width: 9%;" class="sortable-th" data-sort="ip">Adres IP LAN <i class="bi bi-arrow-down-up sort-icon ms-1 text-muted"></i></th>
-                            <th style="width: 15%;">Sprzęt / Numery seryjne</th>
-                            <th style="width: 12%;">Drukarki (Korytarz / Pokój)</th>
-                            <th style="width: 15%;">System / Oprogramowanie</th>
-                            <th style="width: 6%;" class="text-end">Akcje</th>
+                            <th style="width: 12%;" class="sortable-th" data-sort="hostname">Komputer / User <i class="bi bi-arrow-down-up sort-icon ms-1 text-muted"></i></th>
+                            <th style="width: 10%;" class="sortable-th" data-sort="room">Lokalizacja <i class="bi bi-arrow-down-up sort-icon ms-1 text-muted"></i></th>
+                            <th style="width: 8%;" class="sortable-th" data-sort="ip">Adres IP <i class="bi bi-arrow-down-up sort-icon ms-1 text-muted"></i></th>
+                            <th style="width: 14%;">Sprzęt / SN</th>
+                            <th style="width: 12%;">Drukarki</th>
+                            <th style="width: 11%;" class="sortable-th" data-sort="windows">Windows <i class="bi bi-arrow-down-up sort-icon ms-1 text-muted"></i></th>
+                            <th style="width: 11%;">Programy</th>
+                            <th style="width: 4%;" class="text-end">Akcje</th>
                         </tr>
                     </thead>
                     <tbody id="devices-table-body">
                         <tr>
-                            <td colspan="10" class="text-center py-4 text-muted">
+                            <td colspan="11" class="text-center py-4 text-muted">
                                 <div class="spinner-border spinner-border-sm me-2" role="status"></div>Ładowanie stanu infrastruktury...
                             </td>
                         </tr>
@@ -598,7 +599,7 @@ if (is_string($gitOut) && strpos($gitOut, '|') !== false) {
     <!-- Bootstrap 5 Bundle JS CDN -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
     <!-- Skrypt Dashboardu -->
-    <script src="assets/js/dashboard.js?v=3.3"></script>
+    <script src="assets/js/dashboard.js?v=3.4"></script>
 </body>
 </html>
 

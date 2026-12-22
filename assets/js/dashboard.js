@@ -389,6 +389,10 @@ function sortDevices(devices) {
             else if (!rA) return 1;
             else if (!rB) return -1;
             else cmp = rA.localeCompare(rB, "pl", { numeric: true, sensitivity: "base" });
+        } else if (key === "windows") {
+            const winA = `${a.os_name || ""} ${a.os_version || ""}`;
+            const winB = `${b.os_name || ""} ${b.os_version || ""}`;
+            cmp = winA.localeCompare(winB, "pl", { numeric: true, sensitivity: "base" });
         } else if (key === "ip") {
             const ipA = ipToNumber(a.ip_address);
             const ipB = ipToNumber(b.ip_address);
@@ -414,7 +418,7 @@ function renderDevicesTable(devices) {
     if (!devices || devices.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="10" class="text-center py-5">
+                <td colspan="11" class="text-center py-5">
                     <div class="text-muted">
                         <i class="bi bi-display fs-1 d-block mb-2 text-secondary"></i>
                         <h6 class="fw-semibold mb-1">Brak komputerów spełniających kryteria</h6>
@@ -434,13 +438,14 @@ function renderDevicesTable(devices) {
             ? `<span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle"><i class="bi bi-exclamation-triangle me-1"></i>${issuesCount} ${issuesCount === 1 ? 'awaria' : 'awarie'}</span>`
             : `<span class="badge bg-success-subtle text-success-emphasis border border-success-subtle"><i class="bi bi-check me-1"></i>Brak problemów</span>`;
 
-        const osText = escapeHtml(dev.os_name || 'Nieznany');
+        const rawOs = dev.os_name || 'Nieznany';
+        const shortOs = rawOs.replace('Microsoft ', '');
+        const osText = escapeHtml(shortOs);
         let osVerHtml = '';
         if (dev.os_version && dev.os_version.trim()) {
-            const cleanVer = dev.os_version.trim();
-            if (!osText.includes(cleanVer)) {
-                const verText = (cleanVer.startsWith('(') && cleanVer.endsWith(')')) ? cleanVer : `(${cleanVer})`;
-                osVerHtml = `<div class="text-secondary fw-normal font-monospace mt-1" style="font-size: 0.75rem;" title="Wersja aktualizacji i kompilacja">${escapeHtml(verText)}</div>`;
+            const cleanVer = dev.os_version.trim().replace(/^\(|\)$/g, '');
+            if (!rawOs.includes(cleanVer)) {
+                osVerHtml = `<span class="text-secondary font-monospace" style="font-size: 0.72rem;" title="${escapeHtml(rawOs)}">${escapeHtml(cleanVer)}</span>`;
             }
         }
         const ipText = escapeHtml(dev.ip_address || '-');
@@ -452,16 +457,17 @@ function renderDevicesTable(devices) {
         const deptText = dev.department ? escapeHtml(dev.department) : 'Nie przypisano referatu';
         const roomText = dev.room_number ? escapeHtml(dev.room_number) : 'Brak pokoju';
 
-        let updatesBadge = `<span class="badge bg-success-subtle text-success-emphasis border border-success-subtle" title="Ostatnia: ${escapeHtml(dev.last_update_date || '-')}"><i class="bi bi-shield-check me-1"></i>Aktualny</span>`;
+        let updatesBadge = `<span class="badge bg-success-subtle text-success-emphasis border border-success-subtle py-0 px-1" style="font-size: 0.72rem;" title="Ostatnia: ${escapeHtml(dev.last_update_date || '-')}"><i class="bi bi-check-circle me-1"></i>Aktualny</span>`;
         if (dev.pending_reboot == 1 || dev.updates_status === 'PENDING_REBOOT') {
-            updatesBadge = `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" title="Wymagany restart stacji. Ostatnia: ${escapeHtml(dev.last_update_date || '-')}"><i class="bi bi-arrow-repeat me-1"></i>Wymaga restartu</span>`;
+            updatesBadge = `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle py-0 px-1" style="font-size: 0.72rem;" title="Wymagany restart stacji. Ostatnia: ${escapeHtml(dev.last_update_date || '-')}"><i class="bi bi-arrow-repeat me-1"></i>Restart</span>`;
         }
 
         let officeBadge = '';
         if (dev.office_version && dev.office_version !== 'Brak Office') {
-            officeBadge = `<span class="badge bg-info-subtle text-info-emphasis border border-info-subtle" title="Zainstalowany pakiet Office"><i class="bi bi-file-earmark-word me-1"></i>${escapeHtml(dev.office_version)}</span>`;
+            const shortOffice = dev.office_version.replace('Microsoft ', '').replace('Home & Business', 'H&B').replace('Professional Plus', 'Pro Plus');
+            officeBadge = `<span class="badge bg-info-subtle text-info-emphasis border border-info-subtle py-0 px-1" style="font-size: 0.72rem;" title="${escapeHtml(dev.office_version)}"><i class="bi bi-file-earmark-word me-1"></i>${escapeHtml(shortOffice)}</span>`;
         } else {
-            officeBadge = `<span class="badge bg-light text-muted border"><i class="bi bi-file-earmark-x me-1"></i>Brak Office</span>`;
+            officeBadge = `<span class="badge bg-light text-muted border py-0 px-1" style="font-size: 0.72rem;"><i class="bi bi-file-earmark-x me-1"></i>Brak Office</span>`;
         }
 
         // Sprzęt i Numery Seryjne
@@ -499,16 +505,16 @@ function renderDevicesTable(devices) {
             const isAvActive = !dev.antivirus.includes('Nieaktywny');
             const avClass = isAvActive ? 'bg-success-subtle text-success-emphasis border-success-subtle' : 'bg-warning-subtle text-warning-emphasis border-warning-subtle';
             const avIcon = isAvActive ? 'bi-shield-check' : 'bi-shield-exclamation';
-            avBadge = `<div class="mt-1"><span class="badge ${avClass} border py-1" title="Zainstalowany antywirus w systemie"><i class="bi ${avIcon} me-1"></i>${escapeHtml(dev.antivirus)}</span></div>`;
+            avBadge = `<span class="badge ${avClass} border py-0 px-1" style="font-size: 0.72rem;" title="Antywirus: ${escapeHtml(dev.antivirus)}"><i class="bi ${avIcon} me-1"></i>${escapeHtml(dev.antivirus)}</span>`;
         } else {
-            avBadge = `<div class="mt-1"><span class="badge bg-light text-muted border py-1"><i class="bi bi-shield me-1"></i>Brak danych AV</span></div>`;
+            avBadge = `<span class="badge bg-light text-muted border py-0 px-1" style="font-size: 0.72rem;"><i class="bi bi-shield me-1"></i>Brak AV</span>`;
         }
 
         // Oprogramowanie
         const swList = Array.isArray(dev.installed_software) ? dev.installed_software : (typeof dev.installed_software === 'string' ? JSON.parse(dev.installed_software || '[]') : []);
         const swCount = swList.length;
         const swBtn = swCount > 0 
-            ? `<div class="mt-1"><button class="btn btn-xs btn-outline-primary py-0 px-2" style="font-size: 0.75rem;" onclick="openSoftwareModal(${dev.id}, event)" title="Pokaż ${swCount} aplikacji"><i class="bi bi-box-seam me-1"></i>${swCount} programów</button></div>`
+            ? `<button class="btn btn-xs btn-outline-primary py-0 px-1" style="font-size: 0.72rem;" onclick="openSoftwareModal(${dev.id}, event)" title="Pokaż wszystkie zainstalowane aplikacje (${swCount})"><i class="bi bi-box-seam me-1"></i>Inne (${swCount})</button>`
             : '';
 
         const printerTests = (dev.latest_tests || []).filter(t => t.check_key && t.check_key.startsWith('printer'));
@@ -601,19 +607,25 @@ function renderDevicesTable(devices) {
                     ${printersBadgesHtml}
                 </td>
                 <td>
-                    <div class="text-dark small fw-semibold">${osText}</div>
-                    ${osVerHtml}
-                    ${avBadge}
-                    <div class="mt-1">${officeBadge}</div>
-                    <div class="mt-1">${updatesBadge}</div>
-                    ${swBtn}
+                    <div class="text-dark small fw-semibold lh-sm" title="${escapeHtml(rawOs)}">${osText}</div>
+                    <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
+                        ${updatesBadge}
+                        ${osVerHtml}
+                    </div>
                 </td>
-                <td class="text-end">
-                    <button class="btn btn-sm btn-outline-primary me-1" onclick="openDeviceModal(${dev.id})">
-                        <i class="bi bi-sliders me-1"></i>Testy
+                <td>
+                    <div class="d-flex flex-wrap align-items-center gap-1">
+                        ${avBadge}
+                        ${officeBadge}
+                        ${swBtn}
+                    </div>
+                </td>
+                <td class="text-end text-nowrap">
+                    <button class="btn btn-sm btn-outline-primary py-0 px-2 me-1" onclick="openDeviceModal(${dev.id})" title="Testy stacji">
+                        <i class="bi bi-sliders"></i>
                     </button>
-                    <button class="btn btn-sm btn-outline-secondary" onclick="openHistorySection(${dev.id}, '${hostnameText}')">
-                        <i class="bi bi-clock-history me-1"></i>Historia
+                    <button class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="openHistorySection(${dev.id}, '${hostnameText}')" title="Historia testów">
+                        <i class="bi bi-clock-history"></i>
                     </button>
                 </td>
             </tr>
