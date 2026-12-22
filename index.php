@@ -9,6 +9,17 @@ require_once __DIR__ . '/includes/functions.php';
 $config = getAppConfig();
 $appTitle = $config['app']['title'] ?? 'Gmina IT Monitor';
 $appSubtitle = $config['app']['subtitle'] ?? 'Lokalny monitoring infrastruktury Windows';
+
+// Automatyczne wykrywanie wersji i daty ostatniego commita Git (lub daty pliku)
+$appVersionBadge = 'ver. ' . date('Y-m-d H:i', filemtime(__FILE__));
+$gitCmd = 'git -C ' . escapeshellarg(__DIR__) . ' -c safe.directory=' . escapeshellarg(__DIR__) . ' log -1 --format="%h|%cd" --date=format:"%Y-%m-%d %H:%M" 2>&1';
+$gitOut = @shell_exec($gitCmd);
+if (is_string($gitOut) && strpos($gitOut, '|') !== false) {
+    [$gitHash, $gitDate] = explode('|', trim($gitOut), 2);
+    if ($gitHash !== '' && $gitDate !== '') {
+        $appVersionBadge = 'ver. ' . $gitDate . ' (' . $gitHash . ')';
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="pl">
@@ -34,7 +45,10 @@ $appSubtitle = $config['app']['subtitle'] ?? 'Lokalny monitoring infrastruktury 
                     <i class="bi bi-shield-check fs-5"></i>
                 </div>
                 <div>
-                    <h1 class="h5 mb-0 fw-bold text-dark"><?= htmlspecialchars($appTitle) ?></h1>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <h1 class="h5 mb-0 fw-bold text-dark"><?= htmlspecialchars($appTitle) ?></h1>
+                        <span class="badge bg-light text-secondary border fw-normal" title="Wersja i data ostatniej aktualizacji z Git"><?= htmlspecialchars($appVersionBadge) ?></span>
+                    </div>
                     <small class="text-muted"><?= htmlspecialchars($appSubtitle) ?></small>
                 </div>
             </div>
